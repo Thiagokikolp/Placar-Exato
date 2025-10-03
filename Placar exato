@@ -1,0 +1,53 @@
+import streamlit as st
+import numpy as np
+from itertools import product
+
+# Função Poisson
+def poisson(lmbda, k):
+    return (lmbda**k * np.exp(-lmbda)) / np.math.factorial(k)
+
+# Função para calcular placares e probabilidades
+def calcular_placares(gols_casa, gols_fora, max_gols=5):
+    placares = []
+    for i, j in product(range(max_gols+1), range(max_gols+1)):
+        prob = poisson(gols_casa, i) * poisson(gols_fora, j)
+        placares.append(((i, j), prob))
+    placares.sort(key=lambda x: x[1], reverse=True)
+    return placares[:3]
+
+# Configurações da página
+st.set_page_config(page_title="Previsão de Placar", layout="centered")
+st.title("⚽ Previsão de Placar de Futebol ⚽")
+st.markdown("Digite os times e médias de gols para ver os placares mais prováveis!")
+
+# Formulário de entrada
+with st.form(key='input_form'):
+    time_casa = st.text_input("Time Casa", "Athletic")
+    time_fora = st.text_input("Time Fora", "Amazonas")
+    mc_casa = st.number_input("Média de Gols Marcados (Casa)", min_value=0.0, value=1.6)
+    ms_casa = st.number_input("Média de Gols Sofridos (Casa)", min_value=0.0, value=0.9)
+    fc = st.number_input("Fator Casa", min_value=0.5, max_value=2.0, value=1.1)
+
+    mc_fora = st.number_input("Média de Gols Marcados (Fora)", min_value=0.0, value=0.8)
+    ms_fora = st.number_input("Média de Gols Sofridos (Fora)", min_value=0.0, value=1.5)
+    ff = st.number_input("Fator Fora", min_value=0.5, max_value=2.0, value=0.9)
+
+    submit_button = st.form_submit_button(label='Calcular Previsão')
+
+if submit_button:
+    # Calcular gols esperados
+    gols_esperados_casa = round(((mc_casa * fc) + ms_fora) / 2, 2)
+    gols_esperados_fora = round(((mc_fora * ff) + ms_casa) / 2, 2)
+
+    st.subheader("Gols Esperados")
+    st.write(f"{time_casa}: {gols_esperados_casa} gols, {time_fora}: {gols_esperados_fora} gols")
+
+    # Calcular top 3 placares prováveis
+    placares_top = calcular_placares(gols_esperados_casa, gols_esperados_fora, max_gols=5)
+
+    st.subheader("Top 3 Placares Prováveis")
+    for i, (placar, prob) in enumerate(placares_top, 1):
+        st.success(f"{i}. {time_casa} {placar[0]} x {placar[1]} {time_fora} - Probabilidade: {prob*100:.2f}%")
+    
+    st.markdown("---")
+    st.info("📌 Observação: Previsões baseadas em médias de gols e estatísticas simples.")
